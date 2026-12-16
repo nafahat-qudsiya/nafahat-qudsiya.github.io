@@ -24,25 +24,28 @@ console.log('UA:', await ev(() => navigator.userAgent));
 
 const result = await ev(async () => {
   const sl = ms => new Promise(r => setTimeout(r, ms));
-  const byText = t => [...document.querySelectorAll('button')].find(b => b.textContent.trim().startsWith(t));
+  const byText = t => [...document.querySelectorAll('button')].find(b => b.textContent.trim().startsWith(t)) || { click() {} };
+  const q = s => document.querySelector(s) || { click() {}, textContent: undefined };
   const out = {};
   await sl(1500);
-  byText('العربية')?.click(); await sl(300);
-  byText('دخول')?.click(); await sl(1200);
-  byText('تخط')?.click(); await sl(800);
-  document.querySelector('[data-v="lib"]')?.click(); await sl(1500);
-  if (!document.querySelector('[data-open="mahabba|m1"]')) { document.querySelector('[data-book="mahabba"]')?.click(); await sl(1500); }
-  document.querySelector('[data-open="mahabba|m1"]')?.click(); await sl(2500);
+  byText('العربية').click(); await sl(300);
+  byText('دخول').click(); await sl(1200);
+  byText('تخط').click(); await sl(800);
+  q('[data-v="lib"]').click(); await sl(1500);
+  if (!document.querySelector('[data-open="mahabba|m1"]')) { q('[data-book="mahabba"]').click(); await sl(1500); }
+  q('[data-open="mahabba|m1"]').click(); await sl(2500);
   out.bar = !!document.querySelector('.rplay');
   out.words = document.querySelectorAll('.rw').length;
-  out.timeBefore = document.querySelector('.rp-t')?.textContent;
-  document.querySelector('.rp-b')?.click(); await sl(5000);
-  out.app_time5s = document.querySelector('.rp-t')?.textContent;
-  out.app_word5s = document.querySelector('.rw.on')?.textContent || '(none)';
+  out.timeBefore = q('.rp-t').textContent;
+  q('.rp-b').click(); await sl(5000);
+  out.app_time5s = q('.rp-t').textContent;
+  out.ra = (typeof RA !== 'undefined' && RA) ? { t: RA.a.currentTime, paused: RA.a.paused, src: String(RA.a.src).slice(0, 24), err: RA.a.error && RA.a.error.code, rs: RA.a.readyState } : 'none';
+  let fr = 0; const fc = () => { fr++; if (fr < 1000) requestAnimationFrame(fc) }; requestAnimationFrame(fc); await sl(1000); out.rafPerSec = fr;
+  out.app_word5s = q('.rw.on').textContent || '(none)';
   const rng = document.querySelector('.rp-r');
   if (rng) { rng.value = 60 / 119.27 * 100; rng.dispatchEvent(new Event('input')); await sl(2000); }
-  out.app_afterSeek60 = document.querySelector('.rp-t')?.textContent + ' ' + (document.querySelector('.rw.on')?.textContent || '(none)');
-  document.querySelector('.rp-b')?.click(); await sl(300);
+  out.app_afterSeek60 = q('.rp-t').textContent + ' ' + (q('.rw.on').textContent || '(none)');
+  q('.rp-b').click(); await sl(300);
   // مقارنة طرق التشغيل
   const probe = async (src, label) => {
     const a = new Audio(src);
