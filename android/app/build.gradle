@@ -8,7 +8,10 @@ android {
         targetSdk 34
         versionCode 1
         versionName '1.0'
+        // يُفعَّل فقط في بناء الاختبار الآلي (-PwvDebug) لفحص الصفحة داخل المحاكي
+        buildConfigField 'boolean', 'WV_DEBUG', project.hasProperty('wvDebug') ? 'true' : 'false'
     }
+    buildFeatures { buildConfig true }
     // ملفات التطبيق تؤخذ مباشرة من مجلد web حتى لا تتكرر
     sourceSets { main { assets.srcDirs = ['../../web'] } }
     aaptOptions { noCompress 'mp3', 'webp', 'jpg', 'woff', 'woff2' }
