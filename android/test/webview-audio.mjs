@@ -33,11 +33,12 @@ const result = await ev(async () => {
   byText('تخط').click(); await sl(800);
   q('[data-v="lib"]').click(); await sl(1500);
   if (!document.querySelector('[data-open="mahabba|m1"]')) { q('[data-book="mahabba"]').click(); await sl(1500); }
-  q('[data-open="mahabba|m1"]').click(); await sl(2500);
+  q('[data-open="mahabba|m1"]').click();
+  for (let k = 0; k < 100 && !document.querySelector('.rp-b'); k++) await sl(200);
   out.bar = !!document.querySelector('.rplay');
   out.words = document.querySelectorAll('.rw').length;
   out.timeBefore = q('.rp-t').textContent;
-  q('.rp-b').click(); await sl(5000);
+  q('.rp-b').click(); await sl(6000);
   out.app_time5s = q('.rp-t').textContent;
   out.ra = (typeof RA !== 'undefined' && RA) ? { t: RA.a.currentTime, paused: RA.a.paused, src: String(RA.a.src).slice(0, 24), err: RA.a.error && RA.a.error.code, rs: RA.a.readyState } : 'none';
   let fr = 0; const fc = () => { fr++; if (fr < 1000) requestAnimationFrame(fc) }; requestAnimationFrame(fc); await sl(1000); out.rafPerSec = fr;
@@ -58,7 +59,7 @@ const result = await ev(async () => {
     out.fetch = `status=${r.status} type=${r.headers.get('content-type')} blobType=${bl.type} size=${bl.size}`;
     out.probe_blob = await probe(URL.createObjectURL(bl), 'blob');
     const ctx = new (window.AudioContext || window.webkitAudioContext)(); await ctx.resume();
-    const buf = await ctx.decodeAudioData(await bl.arrayBuffer());
+    const buf = await ctx.decodeAudioData(await new Response(bl).arrayBuffer());
     const s = ctx.createBufferSource(); s.buffer = buf; s.connect(ctx.destination); const t0 = ctx.currentTime; s.start(0, 60); await sl(1500); s.stop();
     out.probe_webaudio = `webaudio: ok dur=${buf.duration.toFixed(1)} advanced=${(ctx.currentTime - t0).toFixed(2)} state=${ctx.state}`;
   } catch (e) { out.probe_err = e.name + ' ' + e.message; }

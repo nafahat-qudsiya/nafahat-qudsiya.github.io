@@ -779,7 +779,7 @@ function theme(){const t=S.set.theme;const vt=document.documentElement.dataset.t
  const hr=new Date().getHours();
  const night=t==='night'||(t==='time'&&(hr>=18||hr<6))||(t==='auto'&&(vt?vt==='dark':mq.matches));
  document.body.classList.toggle('night',night);}
-mq.addEventListener?.('change',theme);theme();
+if(mq.addEventListener)mq.addEventListener('change',theme);theme();
 setInterval(theme,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)theme()});
 
 /* ---------- الغلاف ---------- */
@@ -1290,22 +1290,25 @@ async function rdAudio(key){const art=$('#libRoot article.rd');await AUDp;const 
  /* يُحمَّل الصوت كاملًا كـBlob ليعمل التقديم والتأخير دون إنترنت ومن ذاكرة الجهاز */
  const a=new Audio();a.preload='auto';const w=d.w,e=d.e||[];let cur=-1;
  RA={a,raf:0};const me=RA;
- fetch(d.src).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(bl=>{if(RA!==me)return;me.url=URL.createObjectURL(bl);a.src=me.url}).catch(()=>{if(RA===me)a.src=d.src});
+ const ready=fetch(d.src).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(bl=>{if(RA!==me)return;me.url=URL.createObjectURL(bl);a.src=me.url}).catch(()=>{if(RA===me)a.src=d.src});
+ /* التشغيل ينتظر اكتمال تحميل الصوت؛ وإن رُفض يُعاد بالمسار المباشر */
+ const go=()=>ready.then(()=>{if(RA!==me)return;return a.play().catch(err=>{console.warn('rdAudio play',err&&err.name,err&&err.message);if(RA!==me)return;const t=a.currentTime;a.src=d.src;a.currentTime=t;return a.play().catch(e2=>console.warn('rdAudio fallback',e2&&e2.name,e2&&e2.message))})});
  const at=t=>{let lo=0,hi=w.length-1,r=-1;while(lo<=hi){const m=(lo+hi)>>1;if(w[m]<=t){r=m;lo=m+1}else hi=m-1}return r>=0&&(e[r]==null||t<e[r])?r:-1};
  const mark=i=>{if(i===cur)return;if(cur>=0&&W[cur])W[cur].classList.remove('on');cur=i;const el=W[i];if(!el)return;el.classList.add('on');
   const r=el.getBoundingClientRect(),vh=innerHeight;if(r.top<vh*.18||r.bottom>vh*.82)el.scrollIntoView({block:'center',behavior:'smooth'})};
  const tick=()=>{if(RA!==me)return;if(!art.isConnected||!$('#v-lib').classList.contains('on')){a.pause();return}
   mark(at(a.currentTime));ui();if(a.duration)rng.value=a.currentTime/a.duration*100;tm.textContent=mmss(a.currentTime)+' / '+mmss(a.duration);
-  if(!a.paused)me.raf=requestAnimationFrame(tick)};
+  cancelAnimationFrame(me.raf);if(!a.paused)me.raf=requestAnimationFrame(tick)};
  let pz=null;const ui=()=>{if(pz!==a.paused){pz=a.paused;btn.innerHTML=a.paused?IC_PLAY:IC_PAUSE}art.classList.toggle('listening',(!a.paused||a.currentTime>0)&&!a.ended)};
  a.addEventListener('loadedmetadata',()=>{tm.textContent='0:00 / '+mmss(a.duration)});
  a.addEventListener('play',()=>{ui();cancelAnimationFrame(me.raf);me.raf=requestAnimationFrame(tick)});
  a.addEventListener('pause',ui);
+ a.addEventListener('timeupdate',()=>{if(RA===me)tick()});
  a.addEventListener('ended',()=>{mark(-1);rng.value=0;a.currentTime=0;ui()});
- btn.addEventListener('click',()=>{uiClick();a.paused?a.play().catch(()=>{}):a.pause()});
+ btn.addEventListener('click',()=>{uiClick();a.paused?go():a.pause()});
  rng.addEventListener('input',()=>{if(a.duration){a.currentTime=rng.value/100*a.duration;tick()}});
  /* أثناء الاستماع: النقر على كلمة يبدأ التلاوة منها */
- art.addEventListener('click',ev=>{const s=ev.target.closest('.rw');if(!s||!art.classList.contains('listening'))return;ev.stopPropagation();ev.preventDefault();a.currentTime=w[+s.dataset.w]||0;a.play().catch(()=>{});tick()},true)}
+ art.addEventListener('click',ev=>{const s=ev.target.closest('.rw');if(!s||!art.classList.contains('listening'))return;ev.stopPropagation();ev.preventDefault();a.currentTime=w[+s.dataset.w]||0;go();tick()},true)}
 function blockHTML(k){switch(k.t){
  case'p':return `<p>${vzo(k.x)}</p>`;
  case'h3':return `<h3>${vzo(k.x)}</h3>`;
