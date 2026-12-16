@@ -427,6 +427,16 @@ input,select,textarea{font:16px Amiri,serif;padding:10px 12px;border-radius:10px
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .note{font-size:14px;color:var(--brown);border-inline-start:3px solid var(--gold);padding:4px 10px;margin:12px 0 0;background:var(--ivory2);border-radius:6px}
 .seg{display:flex;gap:6px;margin-bottom:12px}.seg button{flex:1;min-height:42px;line-height:1.2;padding:2px 4px;font-size:15px;border-radius:10px;border:1px solid var(--line);background:var(--card)}.seg button.on{background:var(--maroon);color:#f3dfae;border-color:var(--gold)}
+/* الاستماع للموضوع مع تظليل الكلمة المنطوقة */
+.rplay{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:8px 12px;background:#f5ecd7;border:1px solid #b8924a;border-radius:12px;box-shadow:0 4px 14px rgba(61,8,17,.1)}
+.rp-b{width:44px;height:44px;border-radius:50%;border:1px solid var(--gold);background:var(--maroon);color:#f3dfae;display:grid;place-items:center;flex:none;cursor:pointer;padding:0}
+.rp-b svg{width:18px;height:18px}
+.rp-l{font-size:14px;color:var(--maroon);flex:none}
+.rp-r{flex:1;min-width:50px;accent-color:var(--maroon)}
+.rp-t{font-size:12px;color:var(--brown);flex:none;direction:ltr;font-variant-numeric:tabular-nums}
+.rw{border-radius:4px;transition:background-color .12s,box-shadow .12s}
+.rw.on{background:#f6d860;box-shadow:0 0 0 2px #f6d860}
+.rd.listening .rw{cursor:pointer}
 </style>
 <section class="view" id="v-adhkar">
   <div class="frame">
@@ -1239,7 +1249,7 @@ function bpt(id,tid,fb){const o=BI[id];return LANG!=='ar'&&o&&o.p&&o.p[tid]?o.p[
 function flatTopics(b){const out=[];b.sections.forEach((s,si)=>s.topics.forEach(t=>out.push({...t,sec:s.title,si})));return out}
 function tocHTML(b,cur){let n=0;const ar=LANG==='ar';return '<ul class="toc">'+b.sections.map((s,si)=>`<li class="sec">${ar?vz(s.title):esc(bst(b.id,si,s.title.replace(HARAKAT,'')))}</li>`+s.topics.map(t=>`<li><a href="#" data-open="${b.id}|${t.id}" class="${cur===t.id?'cur':''}"><span class="n">${N(++n)}</span><span>${ar?vz(t.title):esc(bpt(b.id,t.id,t.title.replace(HARAKAT,'')))}</span></a></li>`).join('')).join('')+'</ul>'}
 function bookCard(c,b,open){return `<div class="bk"><button class="bk-top" ${c.ready?`data-book="${c.id}"`:''}><span class="bk-ic">${ICON_BOOK}</span><span><span class="bk-t" data-noi18n>${esc(c.title)}</span><br><span class="bk-m">${c.ready&&b?N(flatTopics(b).length)+' '+tr('موضوعًا')+'، '+N(b.sections.length)+' '+tr('أبواب'):'<span class="bk-soon">'+tr('قيد الإعداد')+'</span>'}، ${N(c.pages)} ${tr('صفحة في الأصل')}</span></span></button>${c.ready&&b?`<details ${open?'open':''}><summary>${tr('فهرس الموضوعات')}</summary><div dir="rtl" data-noi18n>${tocHTML(b)}</div></details>`:''}</div>`}
-async function libRender(){const root=$('#libRoot');await BIp;const st=libState;document.body.classList.toggle('libhome',st.v==='home'&&$('#v-lib').classList.contains('on'));
+async function libRender(){const root=$('#libRoot');rdStop();await BIp;const st=libState;document.body.classList.toggle('libhome',st.v==='home'&&$('#v-lib').classList.contains('on'));
  const ready=CATALOG.filter(c=>c.ready);let books={};
  try{await Promise.all(ready.map(async c=>{books[c.id]=await libLoad(c)}))}catch(e){root.innerHTML='<div class="frame empty">'+tr('تعذّر تحميل الكتب. أعد المحاولة.')+'</div>';return}
  if(st.v==='home'){
@@ -1263,7 +1273,39 @@ async function libRender(){const root=$('#libRoot');await BIp;const st=libState;
   root.innerHTML=`<div class="rtools"><button class="sb" data-lib="book">${tr('الفهرس')}</button><div class="grp"><button class="sb" data-fs="-1" aria-label="${tr('تصغير الخط')}">ع−</button><button class="sb" data-fs="1" aria-label="${tr('تكبير الخط')}">ع+</button></div></div>
   ${LANG==='ar'?'':`<div class="trbar" dir="ltr" data-noi18n><small>${esc(bt(b.id,'t',''))} › ${esc(bst(b.id,t.si,''))}</small><b>${esc(bpt(b.id,t.id,''))}</b><i>${tr('يُعرض نص الكتاب بلغته العربية الأصلية')}</i></div>`}
   <article class="paper rd" dir="rtl" data-noi18n style="--rf:${S.lib.font}px"><div class="crumb">${vz(b.short||'')} › ${vz(t.sec)}</div><h1>${vzo(t.title)}</h1>${t.blocks.map(blockHTML).join('')}</article>
-  <div class="rnav"><button ${next?`data-open="${b.id}|${next.id}"`:'disabled'}>${tr('التالي')}<small data-noi18n>${next?esc(bpt(b.id,next.id,next.title.replace(HARAKAT,''))):''}</small></button><button ${prev?`data-open="${b.id}|${prev.id}"`:'disabled'}>${tr('السابق')}<small data-noi18n>${prev?esc(bpt(b.id,prev.id,prev.title.replace(HARAKAT,''))):''}</small></button></div>`}}
+  <div class="rnav"><button ${next?`data-open="${b.id}|${next.id}"`:'disabled'}>${tr('التالي')}<small data-noi18n>${next?esc(bpt(b.id,next.id,next.title.replace(HARAKAT,''))):''}</small></button><button ${prev?`data-open="${b.id}|${prev.id}"`:'disabled'}>${tr('السابق')}<small data-noi18n>${prev?esc(bpt(b.id,prev.id,prev.title.replace(HARAKAT,''))):''}</small></button></div>`;rdAudio(b.id+'|'+t.id)}}
+/* تلاوة الموضوع بصوت مسجَّل مع تظليل كل كلمة لحظة نطقها (التوقيتات في lib/audio.json) */
+let AUD=null,RA=null;const AUDp=fetch('lib/audio.json').then(r=>r.json()).then(j=>{AUD=j}).catch(()=>{AUD={}});
+const RW_RE=/[ء-يﷺ]/,IC_PLAY='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',IC_PAUSE='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
+function rdStop(){if(!RA)return;cancelAnimationFrame(RA.raf);RA.a.pause();RA.a.removeAttribute('src');RA.a.load();if(RA.url)URL.revokeObjectURL(RA.url);RA=null}
+const mmss=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+async function rdAudio(key){const art=$('#libRoot article.rd');await AUDp;const d=AUD&&AUD[key];if(!d||!art||!art.isConnected||RA)return;
+ const W=[];(function walk(n){for(const c of [...n.childNodes]){
+  if(c.nodeType===1){if(!c.matches('.crumb,.ref'))walk(c)}
+  else if(c.nodeType===3&&RW_RE.test(c.data)){const f=document.createDocumentFragment();
+   c.data.split(/(\s+)/).forEach(p=>{if(RW_RE.test(p)){const s=document.createElement('span');s.className='rw';s.dataset.w=W.length;s.textContent=p;W.push(s);f.appendChild(s)}else if(p)f.appendChild(document.createTextNode(p))});c.replaceWith(f)}}})(art);
+ const ar=LANG==='ar',bar=document.createElement('div');bar.className='rplay';bar.dir='rtl';bar.setAttribute('data-noi18n','');
+ bar.innerHTML=`<button class="rp-b" aria-label="${ar?'استمع':LANG==='ru'?'Слушать':'Listen'}">${IC_PLAY}</button><span class="rp-l">${ar?'استمع للموضوع':LANG==='ru'?'Слушать':'Listen'}</span><input class="rp-r" type="range" min="0" max="100" step="0.1" value="0"><span class="rp-t">0:00</span>`;
+ art.before(bar);const btn=bar.querySelector('.rp-b'),rng=bar.querySelector('.rp-r'),tm=bar.querySelector('.rp-t');
+ /* يُحمَّل الصوت كاملًا كـBlob ليعمل التقديم والتأخير دون إنترنت ومن ذاكرة الجهاز */
+ const a=new Audio();a.preload='auto';const w=d.w,e=d.e||[];let cur=-1;
+ RA={a,raf:0};const me=RA;
+ fetch(d.src).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(bl=>{if(RA!==me)return;me.url=URL.createObjectURL(bl);a.src=me.url}).catch(()=>{if(RA===me)a.src=d.src});
+ const at=t=>{let lo=0,hi=w.length-1,r=-1;while(lo<=hi){const m=(lo+hi)>>1;if(w[m]<=t){r=m;lo=m+1}else hi=m-1}return r>=0&&(e[r]==null||t<e[r])?r:-1};
+ const mark=i=>{if(i===cur)return;if(cur>=0&&W[cur])W[cur].classList.remove('on');cur=i;const el=W[i];if(!el)return;el.classList.add('on');
+  const r=el.getBoundingClientRect(),vh=innerHeight;if(r.top<vh*.18||r.bottom>vh*.82)el.scrollIntoView({block:'center',behavior:'smooth'})};
+ const tick=()=>{if(RA!==me)return;if(!art.isConnected||!$('#v-lib').classList.contains('on')){a.pause();return}
+  mark(at(a.currentTime));ui();if(a.duration)rng.value=a.currentTime/a.duration*100;tm.textContent=mmss(a.currentTime)+' / '+mmss(a.duration);
+  if(!a.paused)me.raf=requestAnimationFrame(tick)};
+ let pz=null;const ui=()=>{if(pz!==a.paused){pz=a.paused;btn.innerHTML=a.paused?IC_PLAY:IC_PAUSE}art.classList.toggle('listening',(!a.paused||a.currentTime>0)&&!a.ended)};
+ a.addEventListener('loadedmetadata',()=>{tm.textContent='0:00 / '+mmss(a.duration)});
+ a.addEventListener('play',()=>{ui();cancelAnimationFrame(me.raf);me.raf=requestAnimationFrame(tick)});
+ a.addEventListener('pause',ui);
+ a.addEventListener('ended',()=>{mark(-1);rng.value=0;a.currentTime=0;ui()});
+ btn.addEventListener('click',()=>{uiClick();a.paused?a.play().catch(()=>{}):a.pause()});
+ rng.addEventListener('input',()=>{if(a.duration){a.currentTime=rng.value/100*a.duration;tick()}});
+ /* أثناء الاستماع: النقر على كلمة يبدأ التلاوة منها */
+ art.addEventListener('click',ev=>{const s=ev.target.closest('.rw');if(!s||!art.classList.contains('listening'))return;ev.stopPropagation();ev.preventDefault();a.currentTime=w[+s.dataset.w]||0;a.play().catch(()=>{});tick()},true)}
 function blockHTML(k){switch(k.t){
  case'p':return `<p>${vzo(k.x)}</p>`;
  case'h3':return `<h3>${vzo(k.x)}</h3>`;
